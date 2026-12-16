@@ -1,0 +1,683 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENSE 812 - Assignment 5 - Face Detection</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Georgia, serif;
+            font-size: 18px;
+            line-height: 1.65;
+            background: #fcfcfc;
+            color: #333;
+        }
+
+        #header {
+            background: #333;
+            color: white;
+            padding: 20px 0;
+        }
+
+        #headersub {
+            max-width: 1000px;
+            margin: auto;
+            padding: 0 20px;
+        }
+
+        #headersub h1 {
+            font-family: Arial, sans-serif;
+            font-size: 24px;
+            font-weight: normal;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        h2, h3, h4 {
+            font-family: Arial, sans-serif;
+            font-weight: normal;
+            color: #333;
+        }
+
+        h2 {
+            font-size: 30px;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 12px;
+        }
+
+        h3 {
+            font-size: 24px;
+            margin-top: 35px;
+        }
+
+        h4 {
+            font-size: 20px;
+        }
+
+        p {
+            text-align: justify;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+            font-size: 16px;
+        }
+
+        th, td {
+            border: 1px solid #aaa;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background: #eee;
+        }
+
+        .best {
+            background: #e8f3e8;
+            font-weight: bold;
+        }
+
+        .figure {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .figure img {
+            max-width: 90%;
+            height: auto;
+            border: 1px solid #ddd;
+        }
+
+        .caption {
+            font-size: 15px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .note {
+            font-size: 15px;
+            color: #666;
+        }
+
+        code {
+            font-family: Consolas, monospace;
+            font-size: 15px;
+        }
+
+        .footer {
+            border-top: 1px solid #ccc;
+            margin-top: 50px;
+            padding: 20px 0;
+            font-size: 15px;
+            color: #777;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="header">
+    <div id="headersub">
+        <h1>Hafiz Muhammad Abdul Rehman</h1>
+    </div>
+</div>
+
+<div class="container">
+
+<h2>Assignment 5: Face Detection with a Sliding Window</h2>
+
+<p>
+<strong>Course:</strong> ENSE 812 - Application of Deep Learning
+in Computer Vision
+</p>
+
+<p>
+<strong>Student:</strong> Hafiz Muhammad Abdul Rehman
+</p>
+
+<h3>1. Introduction</h3>
+
+<p>
+The objective of this assignment is to implement a face detection
+system using Histogram of Oriented Gradients (HoG) features,
+a linear Support Vector Machine (SVM), and a multiscale
+sliding-window detection algorithm.
+</p>
+
+<p>
+The system learns to distinguish face regions from non-face
+regions using positive and negative training examples.
+During testing, a sliding window searches different
+locations and scales of each image to identify possible faces.
+Non-maximum suppression is applied to reduce overlapping
+detections.
+</p>
+
+<h3>2. Feature Extraction</h3>
+
+<h4>2.1 Positive Training Features</h4>
+
+<p>
+The positive training dataset contains 6,713 cropped face
+images. Each image is converted into a HoG representation.
+The resulting feature vectors have 1,116 dimensions.
+</p>
+
+<p>
+HoG describes local image appearance using the distribution
+of gradient orientations. This representation is useful
+for capturing facial structures such as eyes, noses,
+mouths, and face boundaries.
+</p>
+
+<table>
+    <tr>
+        <th>Feature Information</th>
+        <th>Value</th>
+    </tr>
+    <tr>
+        <td>Positive training images</td>
+        <td>6,713</td>
+    </tr>
+    <tr>
+        <td>Feature dimension</td>
+        <td>1,116</td>
+    </tr>
+    <tr>
+        <td>Feature representation</td>
+        <td>Histogram of Oriented Gradients</td>
+    </tr>
+</table>
+
+<h4>2.2 Negative Training Features</h4>
+
+<p>
+Negative training features were extracted from images
+that do not contain faces. Random image patches were
+sampled and converted into HoG descriptors using
+the same feature configuration as the positive examples.
+</p>
+
+<p>
+A total of 10,000 negative feature vectors were generated,
+each containing 1,116 dimensions. This ensured that
+positive and negative examples were represented
+consistently during classifier training.
+</p>
+
+<h3>3. Linear SVM Classifier</h3>
+
+<p>
+A linear Support Vector Machine was trained using
+6,713 positive examples and 10,000 negative examples,
+giving a total of 16,713 training examples.
+</p>
+
+<p>
+The SVM learns a linear decision boundary separating
+face and non-face feature vectors. Its learned weights
+can be interpreted as a HoG template representing
+patterns associated with frontal faces.
+</p>
+
+<p>
+The baseline classifier used a regularization parameter
+of C = 0.05.
+</p>
+
+<h4>3.1 Learned HoG Template</h4>
+
+<p>
+The following figures are intended to show the
+visualization of the learned SVM HoG template.
+</p>
+
+<div class="figure">
+    <img src="hog_template_1.png"
+         alt="Learned HoG template visualization">
+    <p class="caption">
+        Figure 1: Learned linear SVM HoG template.
+    </p>
+</div>
+
+<div class="figure">
+    <img src="hog_template_2.png"
+         alt="Additional HoG template visualization">
+    <p class="caption">
+        Figure 2: Additional visualization of the learned template.
+    </p>
+</div>
+
+<h3>4. Multiscale Sliding-Window Detection</h3>
+
+<p>
+The face detector evaluates candidate image regions
+using a sliding-window approach. Since faces can appear
+at different sizes, the detector processes images
+at multiple scales.
+</p>
+
+<p>
+At each image scale, HoG features are computed and
+candidate windows are evaluated using the trained
+linear SVM. Candidate bounding boxes are mapped
+back to the original image coordinates.
+</p>
+
+<p>
+Non-maximum suppression removes redundant overlapping
+detections, retaining the most confident predictions.
+</p>
+
+<p>
+A scale factor of 0.85 was selected for the final
+multiscale detector based on experimental performance.
+</p>
+
+<h3>5. Experimental Results</h3>
+
+<p>
+Detection performance was measured using Average
+Precision (AP), based on precision-recall evaluation
+against the provided test annotations.
+</p>
+
+<table>
+    <tr>
+        <th>Experiment</th>
+        <th>Average Precision</th>
+    </tr>
+
+    <tr>
+        <td>Initial single-scale detector</td>
+        <td>0.263</td>
+    </tr>
+
+    <tr>
+        <td>Initial multiscale detector (scale factor 0.65)</td>
+        <td>0.671</td>
+    </tr>
+
+    <tr>
+        <td>Multiscale detector (scale factor 0.85)</td>
+        <td>0.726</td>
+    </tr>
+
+    <tr>
+        <td>Multiscale with real random negatives</td>
+        <td>0.852</td>
+    </tr>
+
+    <tr>
+        <td>Multiscale with hard-negative mining</td>
+        <td>0.834</td>
+    </tr>
+
+    <tr class="best">
+        <td>Multiscale with horizontal face flipping</td>
+        <td>0.862</td>
+    </tr>
+</table>
+
+<p>
+The initial single-scale detector achieved an AP of
+0.263. Introducing multiscale detection substantially
+improved performance.
+</p>
+
+<p>
+Using a finer scale factor of 0.85 increased AP to
+0.726 in the initial experiments. After correcting
+negative feature extraction to use actual HoG
+descriptors from non-face image patches, the
+multiscale detector achieved an AP of 0.852.
+</p>
+
+<h4>5.1 Precision-Recall Evaluation</h4>
+
+<p>
+Precision measures the proportion of predicted
+detections that are correct, while recall measures
+the proportion of ground-truth faces successfully
+detected.
+</p>
+
+<p>
+Average Precision summarizes performance across
+the precision-recall curve.
+</p>
+
+<div class="figure">
+    <img src="multiscale_precision_recall.png"
+         alt="Precision recall evaluation graph">
+    <p class="caption">
+        Figure 3: Precision-recall evaluation of the
+        multiscale face detector.
+    </p>
+</div>
+
+<div class="figure">
+    <img src="multiscale_roc.png"
+         alt="Recall versus false positive detections">
+    <p class="caption">
+        Figure 4: Recall versus false-positive detections.
+    </p>
+</div>
+
+<p class="note">
+Note: The two evaluation images above must be checked
+against the notebook outputs to confirm which trained
+classifier they represent.
+</p>
+
+<h3>6. Hard-Negative Mining</h3>
+
+<p>
+Hard-negative mining was implemented to identify
+non-face image regions that the initial classifier
+incorrectly classified as faces.
+</p>
+
+<p>
+The detector was applied to negative training scenes.
+Candidate patches classified as positive were
+collected and added to the negative training set.
+</p>
+
+<p>
+A total of 1,246 hard-negative feature vectors
+were extracted. These were combined with the
+original 10,000 random negative examples.
+</p>
+
+<table>
+    <tr>
+        <th>Training Data</th>
+        <th>Examples</th>
+    </tr>
+
+    <tr>
+        <td>Positive examples</td>
+        <td>6,713</td>
+    </tr>
+
+    <tr>
+        <td>Random negatives</td>
+        <td>10,000</td>
+    </tr>
+
+    <tr>
+        <td>Mined hard negatives</td>
+        <td>1,246</td>
+    </tr>
+
+    <tr>
+        <td>Total training examples</td>
+        <td>17,959</td>
+    </tr>
+</table>
+
+<p>
+The retrained classifier achieved an AP of 0.834,
+compared with 0.852 for the classifier trained
+using random negatives alone.
+</p>
+
+<p>
+Therefore, hard-negative mining did not improve
+performance in this experiment. One possible
+explanation is that the original negative training
+examples already provided a strong representation
+of non-face regions.
+</p>
+
+<h3>7. SVM Regularization Parameter Experiment</h3>
+
+<p>
+The regularization parameter C controls the trade-off
+between model regularization and classification errors.
+To investigate its influence, two different C values
+were evaluated using the same positive and negative
+training features.
+</p>
+
+<p>
+Both models were evaluated using the same multiscale
+detector configuration with a scale factor of 0.85.
+</p>
+
+<table>
+    <tr>
+        <th>C Value</th>
+        <th>Average Precision</th>
+    </tr>
+
+    <tr>
+        <td>0.0001</td>
+        <td>0.683</td>
+    </tr>
+
+    <tr class="best">
+        <td>0.05</td>
+        <td>0.852</td>
+    </tr>
+</table>
+
+<p>
+The classifier trained with C = 0.0001 achieved an
+AP of 0.683, whereas C = 0.05 achieved an AP of
+0.852. This represents an absolute improvement
+of 0.169 AP.
+</p>
+
+<p>
+The results demonstrate that the choice of SVM
+regularization parameter has a significant effect
+on detection performance. In this experiment,
+C = 0.05 produced better results and was selected
+for the final classifier experiments.
+</p>
+
+<h3>8. Extra Credit: Horizontal Face Flipping</h3>
+
+<p>
+An additional data augmentation experiment was
+performed to improve the face detector.
+Each positive training image was horizontally
+flipped to generate an additional training example.
+</p>
+
+<p>
+The original dataset contained 6,713 positive
+face images. Horizontal flipping generated
+another 6,713 positive examples, increasing
+the total number of positive training examples
+to 13,426.
+</p>
+
+<p>
+HoG features were extracted from the flipped
+images and combined with the original positive
+feature vectors. A new linear SVM was trained
+using the augmented positive dataset and
+10,000 random negative examples.
+</p>
+
+<table>
+    <tr>
+        <th>Training Data</th>
+        <th>Examples</th>
+    </tr>
+
+    <tr>
+        <td>Original positive faces</td>
+        <td>6,713</td>
+    </tr>
+
+    <tr>
+        <td>Horizontally flipped faces</td>
+        <td>6,713</td>
+    </tr>
+
+    <tr>
+        <td>Total positive examples</td>
+        <td>13,426</td>
+    </tr>
+
+    <tr>
+        <td>Random negative examples</td>
+        <td>10,000</td>
+    </tr>
+
+    <tr>
+        <td>Total training examples</td>
+        <td>23,426</td>
+    </tr>
+</table>
+
+<h4>8.1 Extra-Credit Evaluation</h4>
+
+<table>
+    <tr>
+        <th>Classifier</th>
+        <th>Average Precision</th>
+    </tr>
+
+    <tr>
+        <td>Baseline SVM without augmentation</td>
+        <td>0.852</td>
+    </tr>
+
+    <tr class="best">
+        <td>SVM with horizontal face flipping</td>
+        <td>0.862</td>
+    </tr>
+</table>
+
+<p>
+The augmented classifier achieved an AP of 0.862,
+compared with 0.852 for the original classifier.
+This represents an improvement of 0.010 AP,
+equivalent to one percentage point.
+</p>
+
+<p>
+The improvement suggests that horizontal flipping
+helped the classifier learn a more general
+representation of facial appearance.
+The augmented classifier produced the highest
+measured AP among the tested configurations.
+</p>
+
+<h3>9. Detection Examples</h3>
+
+<p>
+The final detector can be applied to test scenes
+to identify candidate face regions. Predicted
+bounding boxes indicate the locations of
+detected faces.
+</p>
+
+<p>
+Additional bonus scenes can be processed without
+ground-truth annotations to visually inspect
+the detector's behavior on new images.
+</p>
+
+<!--
+Add verified detection images here after exporting them
+from the notebook into the html directory.
+
+Example:
+
+<div class="figure">
+    <img src="detection_example_1.png"
+         alt="Face detection example">
+    <p class="caption">
+        Figure 5: Face detection results on a test scene.
+    </p>
+</div>
+-->
+
+<h3>10. Discussion</h3>
+
+<p>
+The experiments demonstrate that HoG features
+combined with a linear SVM can be used effectively
+for sliding-window face detection.
+</p>
+
+<p>
+Multiscale detection was essential for detecting
+faces at different sizes. Using real negative HoG
+features substantially improved the detector's
+performance over the initial implementation.
+</p>
+
+<p>
+Hard-negative mining did not improve the measured
+AP in this experiment, while horizontal
+face-flipping augmentation provided a modest
+improvement.
+</p>
+
+<p>
+The SVM regularization experiment also showed
+that model performance depends on the choice
+of C. The value C = 0.05 performed better
+than C = 0.0001 under the tested conditions.
+</p>
+
+<h3>11. Conclusion</h3>
+
+<p>
+In this assignment, a face detection pipeline
+was developed using HoG feature extraction,
+linear SVM classification, multiscale
+sliding-window detection, and non-maximum
+suppression.
+</p>
+
+<p>
+The baseline multiscale detector achieved
+an Average Precision of 0.852 after training
+with real positive and negative HoG features.
+</p>
+
+<p>
+The extra-credit horizontal face-flipping
+experiment further improved Average Precision
+to 0.862, representing the best result
+obtained in this assignment.
+</p>
+
+<p>
+Overall, the experiments highlight the
+importance of feature extraction,
+multiscale detection, regularization,
+and training data augmentation in
+classical computer vision object detection.
+</p>
+
+<div class="footer">
+    ENSE 812 - Assignment 5<br>
+    Face Detection with a Sliding Window<br>
+    Hafiz Muhammad Abdul Rehman
+</div>
+
+</div>
+
+</body>
+</html>
